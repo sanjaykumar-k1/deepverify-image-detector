@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404
 from .forms import UploadForm, IMAGE_EXT
 from .models import Scan
 from .ai_detector import analyze_image, verdict_from_probability
+from .video_analyzer import analyze_video
 
 
 def register(request):
@@ -31,16 +32,20 @@ def home(request):
             scan.media_type = 'image' if ext in IMAGE_EXT else 'video'
             scan.save()
 
-            if scan.media_type == 'image':
-                try:
+            try:
+                if scan.media_type == 'image':
                     p, scores = analyze_image(scan.media.path)
-                    scan.ai_probability = p
-                    scan.verdict = verdict_from_probability(p)
                     scan.content_data = {'model_scores': scores}
-                except Exception as e:
-                    scan.verdict = "Analysis failed"
-                    scan.content_summary = str(e)
-                scan.save()
+                else:
+                    p, scores, frame_probs = analyze_video(scan.media.path)
+                    scan.frames_analyzed = len(frame_probs)
+                    scan.content_data = {'model_scores': scores, 'frame_scores': frame_probs}
+                scan.ai_probability = p
+                scan.verdict = verdict_from_probability(p)
+            except Exception as e:
+                scan.verdict = "Analysis failed"
+                scan.content_summary = str(e)
+            scan.save()
 
             return redirect('result', pk=scan.pk)
     else:
@@ -48,7 +53,6 @@ def home(request):
 
     recent = Scan.objects.filter(user=request.user).order_by('-created_at')[:5]
     return render(request, 'detector/home.html', {'form': form, 'recent': recent})
-
 
 
 @login_required

@@ -22,9 +22,8 @@ def _is_fake_label(label):
     return l.startswith("ai") or any(w in l for w in FAKE_WORDS)
 
 
-def analyze_image(filepath):
-    """(average AI probability, per-model scores) return pannum."""
-    img = Image.open(filepath).convert("RGB")
+def analyze_pil(img):
+    """PIL image-ku (average AI probability, per-model scores) return pannum."""
     scores = {}
     for name in MODEL_NAMES:
         prob = 0.0
@@ -35,6 +34,10 @@ def analyze_image(filepath):
         scores[name.split("/")[-1]] = round(prob, 3)
     avg = sum(scores.values()) / len(scores)
     return avg, scores
+
+
+def analyze_image(filepath):
+    return analyze_pil(Image.open(filepath).convert("RGB"))
 
 
 def ai_probability(filepath):
