@@ -9,6 +9,13 @@
   {% endif %}
   <p><b>Type:</b> {{ scan.media_type }}</p>
   <p><b>Verdict:</b> {{ scan.verdict|default:"Not analyzed yet" }}</p>
+  {% if scan.ai_probability is not None %}
+    <p><b>AI probability:</b> {% widthratio scan.ai_probability 1 100 %}%</p>
+    <div class="progress mb-3" style="height:20px;">
+      <div class="progress-bar {% if scan.ai_probability >= 0.7 %}bg-danger{% elif scan.ai_probability <= 0.3 %}bg-success{% else %}bg-warning{% endif %}"
+           style="width: {% widthratio scan.ai_probability 1 100 %}%"></div>
+    </div>
+  {% endif %}
   <a href="{% url 'home' %}" class="btn btn-secondary">Back</a>
 </div>
 {% endblock %}

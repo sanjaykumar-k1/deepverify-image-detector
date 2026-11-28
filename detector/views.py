@@ -5,6 +5,7 @@ from .forms import RegisterForm
 from django.shortcuts import get_object_or_404
 from .forms import UploadForm, IMAGE_EXT
 from .models import Scan
+from .ai_detector import analyze_image, verdict_from_probability
 
 
 def register(request):
@@ -29,11 +30,25 @@ def home(request):
             ext = scan.media.name.rsplit('.', 1)[-1].lower()
             scan.media_type = 'image' if ext in IMAGE_EXT else 'video'
             scan.save()
+
+            if scan.media_type == 'image':
+                try:
+                    p, scores = analyze_image(scan.media.path)
+                    scan.ai_probability = p
+                    scan.verdict = verdict_from_probability(p)
+                    scan.content_data = {'model_scores': scores}
+                except Exception as e:
+                    scan.verdict = "Analysis failed"
+                    scan.content_summary = str(e)
+                scan.save()
+
             return redirect('result', pk=scan.pk)
     else:
         form = UploadForm()
+
     recent = Scan.objects.filter(user=request.user).order_by('-created_at')[:5]
     return render(request, 'detector/home.html', {'form': form, 'recent': recent})
+
 
 
 @login_required

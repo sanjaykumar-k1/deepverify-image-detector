@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 .env
 media/
+test_images/
+test.jpg
