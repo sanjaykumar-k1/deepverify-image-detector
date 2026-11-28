@@ -12,7 +12,7 @@
         <a class="navbar-brand" href="{% url 'home' %}">DeepVerify.AI</a>
         <div>
             {% if user.is_authenticated %}
-                <span class="text-white me-3">Hi, {{ user.username }}</span>
+                <span class="text-white me-3"><a class="text-white me-3" href="{% url 'history' %}">History</a>Hi, {{ user.username }}</span>
                 <form method="post" action="{% url 'logout' %}" class="d-inline">
                     {% csrf_token %}
                     <button class="btn btn-outline-light btn-sm">Logout</button>

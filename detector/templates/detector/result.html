@@ -1,0 +1,14 @@
+{% extends 'detector/base.html' %}
+{% block content %}
+<div class="card p-4 shadow-sm">
+  <h3>Result #{{ scan.pk }}</h3>
+  {% if scan.media_type == 'image' %}
+    <img src="{{ scan.media.url }}" class="img-fluid rounded mb-3" style="max-height:400px;object-fit:contain;">
+  {% else %}
+    <video src="{{ scan.media.url }}" controls class="w-100 rounded mb-3" style="max-height:400px;"></video>
+  {% endif %}
+  <p><b>Type:</b> {{ scan.media_type }}</p>
+  <p><b>Verdict:</b> {{ scan.verdict|default:"Not analyzed yet" }}</p>
+  <a href="{% url 'home' %}" class="btn btn-secondary">Back</a>
+</div>
+{% endblock %}
