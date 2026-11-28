@@ -1,25 +1,88 @@
 {% extends 'detector/base.html' %}
 {% block content %}
-<div class="card p-4 shadow-sm mb-4">
-  <h3>Check an image or video</h3>
-  <p class="text-muted">Upload a file to find out if it is AI-generated.</p>
-  <form method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn btn-primary">Analyze</button>
-  </form>
-</div>
+<section class="hero">
+  <h1>Is it real? Check any photo or video.</h1>
+  <p class="lead">Three detectors vote on whether it was made by AI. A vision model then tells you what is in it and how many people it shows.</p>
 
-<h5>Recent scans</h5>
-<ul class="list-group mb-3">
+  <form method="post" enctype="multipart/form-data" id="upload-form">
+    {% csrf_token %}
+    <div class="drop" id="drop">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <span class="scanline"></span>
+      {% for field in form %}{{ field }}{% endfor %}
+      <div>
+        <img id="preview" class="drop-preview" alt="Selected file preview">
+        <div class="drop-title" id="drop-title">Drop a photo or video here</div>
+        <div class="drop-hint" id="drop-hint">or click to browse. JPG, PNG, WEBP, MP4, AVI, MOV, MKV up to 50 MB</div>
+      </div>
+    </div>
+    {% for field in form %}{% for e in field.errors %}<div class="alert">{{ e }}</div>{% endfor %}{% endfor %}
+    <div class="actions">
+      <button class="btn btn-primary" id="run-btn">Run check</button>
+      <span class="busy-note" id="busy-note">Analyzing. Videos can take a minute or two.</span>
+    </div>
+  </form>
+</section>
+
+<div class="section-title"><span>Recent scans</span><a href="{% url 'history' %}">View all</a></div>
+{% if recent %}
+<div class="grid">
   {% for s in recent %}
-    <li class="list-group-item d-flex justify-content-between">
-      <a href="{% url 'result' s.pk %}">{{ s.media_type|title }} #{{ s.pk }}</a>
-      <span>{{ s.verdict|default:"pending" }}</span>
-    </li>
-  {% empty %}
-    <li class="list-group-item text-muted">No scans yet.</li>
+  <a class="tile" href="{% url 'result' s.pk %}">
+    {% if s.media_type == 'image' %}
+      <img class="thumb" src="{{ s.media.url }}" alt="Scan {{ s.pk }}">
+    {% else %}
+      <video class="thumb" src="{{ s.media.url }}" muted preload="metadata"></video>
+    {% endif %}
+    <div class="meta">
+      <span>#{{ s.pk }} {{ s.media_type }}</span>
+      <span class="pill {% if s.verdict == 'Likely Real' %}real{% elif s.verdict == 'Likely AI-generated' %}ai{% elif s.verdict == 'Uncertain' %}unsure{% else %}fail{% endif %}">{{ s.verdict|default:"Pending" }}</span>
+    </div>
+  </a>
   {% endfor %}
-</ul>
-<a href="{% url 'history' %}">View all history</a>
+</div>
+{% else %}
+  <div class="empty">No scans yet. Upload your first photo or video above.</div>
+{% endif %}
+
+<script>
+(function () {
+  var drop = document.getElementById('drop');
+  var input = drop.querySelector('input[type=file]');
+  var prev = document.getElementById('preview');
+  var title = document.getElementById('drop-title');
+  var hint = document.getElementById('drop-hint');
+  var form = document.getElementById('upload-form');
+  var btn = document.getElementById('run-btn');
+  var note = document.getElementById('busy-note');
+
+  input.setAttribute('accept', 'image/*,video/*');
+
+  input.addEventListener('change', function () {
+    var f = input.files[0];
+    if (!f) return;
+    title.textContent = f.name;
+    hint.textContent = (f.size / 1048576).toFixed(1) + ' MB, ready to check';
+    if (f.type.indexOf('image') === 0) {
+      prev.src = URL.createObjectURL(f);
+      prev.style.display = 'block';
+    } else {
+      prev.style.display = 'none';
+    }
+  });
+  ['dragenter', 'dragover'].forEach(function (e) {
+    drop.addEventListener(e, function () { drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (e) {
+    drop.addEventListener(e, function () { drop.classList.remove('over'); });
+  });
+  form.addEventListener('submit', function () {
+    drop.classList.add('busy');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing…';
+    note.style.display = 'inline';
+  });
+})();
+</script>
 {% endblock %}

@@ -1,12 +1,13 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
-from .forms import RegisterForm
-from django.shortcuts import get_object_or_404
-from .forms import UploadForm, IMAGE_EXT
+from PIL import Image
+
+from .forms import RegisterForm, UploadForm, IMAGE_EXT
 from .models import Scan
 from .ai_detector import analyze_image, verdict_from_probability
-from .video_analyzer import analyze_video
+from .video_analyzer import analyze_video, sample_frames
+from .content_detector import describe_image
 
 
 def register(request):
@@ -32,6 +33,7 @@ def home(request):
             scan.media_type = 'image' if ext in IMAGE_EXT else 'video'
             scan.save()
 
+            # 1) Real / AI detection
             try:
                 if scan.media_type == 'image':
                     p, scores = analyze_image(scan.media.path)
@@ -45,6 +47,20 @@ def home(request):
             except Exception as e:
                 scan.verdict = "Analysis failed"
                 scan.content_summary = str(e)
+            scan.save()
+
+            # 2) Content / people detection
+            try:
+                if scan.media_type == 'image':
+                    pic = Image.open(scan.media.path)
+                else:
+                    pic = sample_frames(scan.media.path, 1)[0]
+                info = describe_image(pic)
+                scan.content_summary = info['summary']
+                scan.people_count = int(info.get('people_count') or 0)
+                scan.content_data['details'] = info
+            except Exception as e:
+                scan.content_data['content_error'] = str(e)
             scan.save()
 
             return redirect('result', pk=scan.pk)
